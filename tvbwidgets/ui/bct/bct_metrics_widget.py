@@ -424,7 +424,7 @@ class BCTMetricsProjectionWidget(TVBWidget):
                 "color": vector.tolist(),
                 "colorscale": "Viridis",
                 "showscale": True,
-                "colorbar": {"title": label, "tickfont": {"color": "#ccc"}, "titlefont": {"color": "#ccc"}},
+                "colorbar": {"title": {"text": label, "font": {"color": "#ccc"}}, "tickfont": {"color": "#ccc"}},
             },
             hovertemplate="index: <b>%{x}</b><br>value: <b>%{y:.4f}</b><extra></extra>",
         ))
@@ -432,7 +432,7 @@ class BCTMetricsProjectionWidget(TVBWidget):
             y=mean_v,
             line={"color": "#00e5ff", "width": 1.5, "dash": "dash"},
             annotation={"text": f"μ = {mean_v:.3f}", "font": {"color": "#00e5ff", "size": 11},
-                        "xanchor": "left", "x": 1.01, "xref": "paper"},
+                        "xanchor": "left", "x": 1.01},
         )
         fig.update_layout(
             title={"text": f"<b>{analyzer_name}</b>  —  {label}",
@@ -693,7 +693,6 @@ class BCTMetricsProjectionWidget(TVBWidget):
                 "font": {"color": "rgba(0,229,255,0.45)", "size": 10},
                 "xanchor": "right",
                 "x": 0,
-                "xref": "paper",
             },
         )
 

@@ -63,8 +63,8 @@ class PSEWidget(TVBWidget):
                                                      title=self.param2_title),
                                yaxis=go.layout.YAxis(linecolor='black', linewidth=1, mirror=True,
                                                      title=self.param1_title),
-                               margin=go.layout.Margin(l=80, r=50, b=50, t=80, pad=4), title="PSE Visualizer",
-                               titlefont=dict(size=20, family='Arial, sans-serif'), )
+                               margin=go.layout.Margin(l=80, r=50, b=50, t=80, pad=4),
+                               title=dict(text="PSE Visualizer", font=dict(size=20, family='Arial, sans-serif')), )
         self.figure = go.FigureWidget(layout=pse_layout)
 
         self.figure.add_trace(go.Heatmap(z=list(self.dict_metrics.values())[0], x=self.param2_value,
