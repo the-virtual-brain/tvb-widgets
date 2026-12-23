@@ -110,7 +110,7 @@ def test_create_plot(tsw_tvb_data):
 
     tsw_tvb_data.create_plot(data, ch_names)
     assert tsw_tvb_data.fig is not None
-    assert type(tsw_tvb_data.fig) == FigureWidgetResampler
+    assert isinstance(tsw_tvb_data.fig, FigureWidgetResampler)
 
     assert len(tsw_tvb_data.fig.data) == 76
     assert len(tsw_tvb_data.fig.layout.annotations) == 76
