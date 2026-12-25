@@ -207,12 +207,22 @@ class PythonCodeExporter(ABCModelExporter):
 
         for key in self.keys:
             try:
-                model_params += f'{key}=numpy.array({model_instance_dict[key]}),'
+                value = model_instance_dict[key]
+                if isinstance(value, numpy.ndarray):
+                    formatted_value = numpy.array2string(
+                        value,
+                        separator=',',
+                        threshold=numpy.inf,
+                        max_line_width=numpy.inf,
+                    )
+                else:
+                    formatted_value = repr(value)
+                model_params += f'{key}=numpy.array({formatted_value}),'
             except KeyError:
                 self.logger.warning(
                     f'Parameter {key} will be skipped, it does not exist on {type(self.model_instance)}')
         # strip the last comma on params before returning
-        return model_params.rstrip(model_params[-1])
+        return model_params.rstrip(',')
 
 
 def model_exporter_factory(exporter_type, model, keys, export_filename=None):
