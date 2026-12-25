@@ -113,3 +113,32 @@ def test_python_multi_export_with_user_defined_configuration_name():
     with open(PythonCodeExporter.file_path, 'r') as exported_py:
         exported_config = exported_py.read()
         assert exported_config == expected_instance_code
+
+
+def test_python_export_multi_element_arrays_are_valid_python():
+    """
+    test that PythonCodeExporter produces valid, executable Python for multi-element 1D and 2D numpy arrays
+    """
+    model = SupHopf(a=numpy.array([-0.5, -0.2]), omega=numpy.array([[1.0, 2.0], [3.0, 4.0]]))
+    code = PythonCodeExporter(model, ['a', 'omega']).get_instance_code()
+
+    compiled = compile(code, '<exported>', 'exec')
+    namespace = {}
+    exec(compiled, namespace)
+
+    exported_model = namespace['model_instance']
+    assert numpy.array_equal(exported_model.a, model.a)
+    assert numpy.array_equal(exported_model.omega, model.omega)
+
+
+def test_python_export_empty_or_unknown_keys_returns_empty_params():
+    """
+    test that get_model_params returns '' instead of raising IndexError when no keys match
+    """
+    model = SupHopf(a=numpy.array([-0.5]), omega=numpy.array([1.0]))
+
+    for keys in ([], ['nonexistent_key']):
+        exporter = PythonCodeExporter(model, keys)
+        assert exporter.get_model_params() == ''
+        code = exporter.get_instance_code()
+        compile(code, '<exported>', 'exec')
