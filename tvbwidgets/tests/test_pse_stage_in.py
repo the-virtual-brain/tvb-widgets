@@ -81,6 +81,7 @@ def store_test(custom_obj):
     assert store_obj.sim.model.a == custom_obj.sim.model.a
     assert store_obj.sim.model.b == custom_obj.sim.model.b
     assert store_obj.sim.model.variables_of_interest != default_simulator.model.variables_of_interest
+    assert tuple(store_obj.sim.model.variables_of_interest) == tuple(custom_obj.sim.model.variables_of_interest)
     assert store_obj.sim.coupling.__class__ == Kuramoto
     assert store_obj.sim.coupling.__class__ != default_simulator.coupling.__class__
     assert store_obj.sim.conduction_speed != default_simulator.conduction_speed
@@ -92,3 +93,37 @@ def store_test(custom_obj):
     assert store_obj.sim.connectivity.tract_lengths.shape == custom_obj.sim.connectivity.tract_lengths.shape
 
     os.remove(storage_file_name)
+
+
+def test_stage_out_legacy_variables_of_interests_key(custom_simulator):
+    import toml
+
+    storage_file_name = TOMLStorage.write_pse_in_file(
+        StoreObj(custom_simulator, "conduction_speed", "coupling.a",
+                 [0.0, 5.0], [0.0, 0.3], ["GlobalVariance"], 1, "test.h5")
+    )
+    try:
+        # 1. Canonical key is written by write_pse_in_file and restored on read
+        data = toml.load(storage_file_name)
+        assert "variables_of_interest" in data["simulator"]["attributes"]
+        assert "variables_of_interests" not in data["simulator"]["attributes"]
+        loaded = TOMLStorage.read_pse_from_file(storage_file_name)
+        assert tuple(loaded.sim.model.variables_of_interest) == tuple(custom_simulator.model.variables_of_interest)
+
+        # 2. Legacy misspelled key is still accepted and restored for backward compatibility
+        voi = data["simulator"]["attributes"].pop("variables_of_interest")
+        data["simulator"]["attributes"]["variables_of_interests"] = voi
+        with open(storage_file_name, "w") as f:
+            toml.dump(data, f)
+        loaded_legacy = TOMLStorage.read_pse_from_file(storage_file_name)
+        assert tuple(loaded_legacy.sim.model.variables_of_interest) == tuple(custom_simulator.model.variables_of_interest)
+
+        # 3. Unknown attributes still raise NotImplementedError
+        data["simulator"]["attributes"]["unsupported_attr"] = 123
+        with open(storage_file_name, "w") as f:
+            toml.dump(data, f)
+        with pytest.raises(NotImplementedError, match="unsupported attribute: unsupported_attr"):
+            TOMLStorage.read_pse_from_file(storage_file_name)
+    finally:
+        if storage_file_name.exists():
+            os.remove(storage_file_name)
