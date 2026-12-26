@@ -57,16 +57,17 @@ class TOMLStorage:
 
         simulator.simulation_length = simulator_data["length"]
         simulator.conduction_speed = simulator_data["conduction_speed"]
-        voi = simulator_data['attributes'].get('variables_of_interest', None)
+        attributes = simulator_data['attributes']
+        voi = attributes.get('variables_of_interest', attributes.get('variables_of_interests'))
         if voi:
             simulator.model.variables_of_interest = voi
 
-        stvar_range = simulator_data['attributes'].get('state_variable_range', None)
+        stvar_range = attributes.get('state_variable_range', None)
         if stvar_range:
             for k, val in stvar_range.items():
                 simulator.model.state_variable_range[k] = np.array(val)
-        for k in simulator_data['attributes'].keys():
-            if k not in ['state_variable_range', 'variables_of_interests']:
+        for k in attributes.keys():
+            if k not in ['state_variable_range', 'variables_of_interest', 'variables_of_interests']:
                 raise NotImplementedError(f'unsupported attribute: {k}')
 
         # Here we might have various other loading mechanisms for the conn - such as from Siibra
@@ -144,7 +145,7 @@ class TOMLStorage:
                 values_list = getattr(simulator.model, elem).tolist()
                 data["simulator"]["model_parameters"].update({elem: values_list})
 
-        data["simulator"]["attributes"]["variables_of_interests"] = simulator.model.variables_of_interest
+        data["simulator"]["attributes"]["variables_of_interest"] = simulator.model.variables_of_interest
 
         items = simulator.model.state_variable_range
         for elem in items.keys():
