@@ -79,6 +79,18 @@ class TestJSONModelExporter:
             assert json_content[exporter.default_config_name + '1'] == SUP_HOPF_DEFAULT_PARAMS
             assert json_content[exporter.default_config_name + '2'] == SUP_HOPF_DEFAULT_PARAMS
 
+    def test_default_export_preserves_existing_keys_after_gap(self):
+        exporter = JSONModelExporter(SupHopf(), ['a', 'omega'])
+        prefix = exporter.default_config_name
+        existing = {prefix + suffix: {'model': 'Generic2dOscillator'} for suffix in ('1', '4', '5')}
+        with open(exporter.file_path, 'w') as file:
+            json.dump(existing, file)
+
+        exporter = self._export_sup_hopf_default()
+
+        with open(exporter.file_path) as file:
+            assert json.load(file) == {**existing, prefix + '6': SUP_HOPF_DEFAULT_PARAMS}
+
     def test_multiple_different_exports(self):
         exporter = self._export_sup_hopf_default()
         model_2 = SupHopf(a=numpy.array([-0.2]),
