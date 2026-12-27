@@ -101,12 +101,16 @@ class JSONModelExporter(ABCModelExporter):
 
     def do_export(self):
         """
-        exports model params and model name as json under the key config_name
-        if that is different to the default key or the default key plus length of the existing keys
-        in the json file + 1
+        Export model parameters under the requested name. For automatic names,
+        start at the configuration count plus one and skip names already in use.
         """
         config_dict = self._read_existing_config()
-        config_name = self.config_name if self.config_name != self.default_config_name else self.default_config_name + str(len(config_dict.keys()) + 1)
+        config_name = self.config_name
+        if config_name == self.default_config_name:
+            index = len(config_dict) + 1
+            while f'{config_name}{index}' in config_dict:
+                index += 1
+            config_name = f'{config_name}{index}'
         config_dict[config_name] = self._prepare_export_values()
         with open(self.file_path, 'w') as f:
             f.write(json.dumps(config_dict))
