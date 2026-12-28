@@ -195,7 +195,9 @@ class SaveDataToDisk(Reduction):
             pse_result.y_value = self.y_values
 
         pse_result.metrics_names = self.metrics
-        pse_result.results = metrics_data_np.reshape((len(self.metrics), len(self.x_values), len(self.y_values)))
+        pse_result.results = metrics_data_np.reshape(
+            (len(self.x_values), len(self.y_values), len(self.metrics))
+        ).transpose(2, 0, 1)
 
         pse_file = PSEStorage(self.file_name)
         pse_file.store(pse_result)
