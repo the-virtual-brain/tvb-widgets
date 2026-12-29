@@ -48,9 +48,14 @@ class WrapperTVB(ABCDataWrapper):
         self.ch_names = ch_names
         return ch_names, ch_order, ch_types
 
+    def _to_seconds(self, value):
+        # type: (float) -> float
+        """ Convert a value given in the sample_period_unit of the time series, as the plot is always in seconds """
+        return value * self.data.sample_period_ms / self.data.sample_period / 1000
+
     def get_ts_period(self):
         # type: () -> float
-        displayed_period = self.data.sample_period * self.displayed_time_points
+        displayed_period = self._to_seconds(self.data.sample_period) * self.displayed_time_points
         return displayed_period
 
     def get_ts_sample_rate(self):
@@ -64,7 +69,8 @@ class WrapperTVB(ABCDataWrapper):
         raw_info = mne.create_info(self.ch_names, sfreq=self.data.sample_rate)
         data_for_raw = self.data.data[np_slice].squeeze()
         data_for_raw = np.swapaxes(data_for_raw, 0, 1)
-        raw = mne.io.RawArray(data_for_raw, raw_info, first_samp=self.data.start_time * self.data.sample_rate)
+        raw = mne.io.RawArray(data_for_raw, raw_info,
+                              first_samp=self._to_seconds(self.data.start_time) * self.data.sample_rate)
         return raw
 
     def get_update_slice(self, sel1=0, sel2=0):
@@ -80,10 +86,10 @@ class WrapperTVB(ABCDataWrapper):
 
     def get_hover_channel_value(self, x, ch_index, sel1, sel2):
         # type: (float, int, int, int) -> float
-        time_per_tp = self.get_ts_period() / self.displayed_time_points  # time unit displayed in 1 time point
+        time_per_tp = self.get_ts_period() / self.displayed_time_points  # seconds displayed in 1 time point
 
         # which time point to search in the time points array
-        tp_on_hover = round((x - self.data.start_time) / time_per_tp)
+        tp_on_hover = round((x - self._to_seconds(self.data.start_time)) / time_per_tp)
         new_slice = self.get_slice_for_time_point(tp_on_hover, ch_index, sel1, sel2)
 
         ch_value = self.data.data[new_slice].squeeze().item(0)

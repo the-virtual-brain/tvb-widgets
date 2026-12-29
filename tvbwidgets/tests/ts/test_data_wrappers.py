@@ -8,6 +8,7 @@
 import math
 import numpy as np
 import pytest
+from tvb.datatypes.time_series import TimeSeries
 
 from tvbwidgets.tests.ts.ts_generator import generate_ts_with_mode_and_sv
 from tvbwidgets.ui.ts.data_wrappers.numpy_data_wrapper import WrapperNumpy
@@ -174,3 +175,16 @@ def test_get_hover_channel_value_tvb(wrapper_tvb):
     assert ch_value == val
 
 
+@pytest.mark.parametrize("sample_period, start_time, unit", [(0.004, 2.0, "s"), (4.0, 2000.0, "ms"), (4000.0, 2e6, "us")])
+def test_time_does_not_depend_on_sample_period_unit(sample_period, start_time, unit):
+    # 4000 samples taken every 4 ms, starting at 2 s; the value of each sample is its index
+    data = np.arange(4000, dtype=float).reshape((4000, 1, 1, 1)) * np.ones((1, 1, 3, 1))
+    ts = TimeSeries(data=data, start_time=start_time, sample_period=sample_period, sample_period_unit=unit)
+    wrapper = WrapperTVB(ts)
+    wrapper.get_channels_info()  # need to init ch_names for wrapper
+
+    # the plot shows seconds, whatever the unit of the time series is
+    assert math.isclose(wrapper.get_ts_period(), 3000 * 0.004)
+    assert wrapper.build_raw().first_samp == 500
+    assert wrapper.get_hover_channel_value(2.0, 0, 0, 0) == 0
+    assert wrapper.get_hover_channel_value(6.0, 0, 0, 0) == 1000
