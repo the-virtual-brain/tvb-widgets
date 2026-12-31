@@ -5,6 +5,7 @@
 # (c) 2022-2026, TVB Widgets Team
 #
 
+import math
 import threading
 import numpy as np
 import ipywidgets as widgets
@@ -48,7 +49,12 @@ class PSELauncher(TVBWidget):
         self.handle_launch_buttons()
         self.create_metrics()
         self.file_options()
+        self.sweep_info = widgets.Label()
         widget = self.create_params()
+        for field in (self.param_1, self.param_2, self.min_range1, self.max_range1, self.step1,
+                      self.min_range2, self.max_range2, self.step2):
+            field.observe(self._update_sweep_info, names="value")
+        self._update_sweep_info()
         display(widget)
 
     def create_dict(self):
@@ -82,6 +88,40 @@ class PSELauncher(TVBWidget):
             disabled=False
         )
 
+    def _sweep_size(self, param, start, stop, step, axis):
+        if param == "connectivity":
+            if not len(self.connectivity_list):
+                raise ValueError(f"Parameter {axis}: select at least one connectivity.")
+            return len(self.connectivity_list)
+        if not all(map(math.isfinite, (start, stop, step))):
+            raise ValueError(f"Parameter {axis}: use finite bounds and step.")
+        if step == 0:
+            raise ValueError(f"Parameter {axis}: step cannot be zero.")
+        if start == stop or (stop > start) != (step > 0):
+            raise ValueError(f"Parameter {axis}: choose distinct bounds and step toward the end.")
+        # Match the exclusive stop of np.arange without allocating the sweep.
+        size = (stop - start) / step
+        if not math.isfinite(size) or size >= np.iinfo(np.intp).max:
+            raise ValueError(f"Parameter {axis}: increase the step or narrow the range.")
+        return max(1, math.ceil(size))
+
+    def _update_sweep_info(self, change=None):
+        try:
+            if self.param_1.value == self.param_2.value:
+                raise ValueError("Choose two different parameters.")
+            x = self._sweep_size(self.param_1.value, self.min_range1.value, self.max_range1.value,
+                                 self.step1.value, 1)
+            y = self._sweep_size(self.param_2.value, self.min_range2.value, self.max_range2.value,
+                                 self.step2.value, 2)
+        except ValueError as error:
+            self.sweep_info.value = str(error)
+            valid = False
+        else:
+            self.sweep_info.value = f"Simulations: {x} × {y} = {x * y:,}"
+            valid = True
+        self.launch_local_button.disabled = not valid
+        self.launch_hpc_button.disabled = not valid or self.hpc_config is None
+
     def _prepare_launch(self, where="Local"):
         self._update_info_message(f"{where} launch in progress ...")
         x_values = self.compute_params_values(self.param_1.value)
@@ -106,7 +146,7 @@ class PSELauncher(TVBWidget):
         )
 
         def hpc_launch(_change):
-            if self.launch_hpc_button.button_style == "success":
+            if not self.launch_hpc_button.disabled:
                 file_name, x_values, y_values = self._prepare_launch("HPC")
                 HPCLaunch(self.simulator, self.hpc_config, self.param_1.value, self.param_2.value, x_values, y_values,
                           list(self.metrics_sm.value), file_name, self.update_progress)
@@ -114,7 +154,7 @@ class PSELauncher(TVBWidget):
 
         def local_launch(_change):
             self.logger.info("Local launch in progress")
-            if self.launch_local_button.button_style == "success":
+            if not self.launch_local_button.disabled:
                 file_name, x_values, y_values = self._prepare_launch("Local")
                 launch_local_param(self.simulator, self.param_1.value, self.param_2.value, x_values, y_values,
                                    list(self.metrics_sm.value), file_name, self.update_progress)
@@ -194,15 +234,7 @@ class PSELauncher(TVBWidget):
             if change['type'] != 'change' or change['name'] != 'value':
                 return
 
-            if self.param_1.value != self.param_2.value:
-                self._update_info_message("")
-                self.launch_hpc_button.button_style = 'success'
-                self.launch_local_button.button_style = 'success'
-            else:
-                self._update_info_message("The parameters should be different!", True)
-                self.launch_hpc_button.button_style = 'danger'
-                self.launch_local_button.button_style = 'danger'
-
+            self._update_info_message("")
             if self.param_1.value == change['new'] and self.param_1.value != self.param_2.value:
                 if self.param_1.value == "connectivity":
                     self.visibility_range(True, "hidden")
@@ -262,7 +294,8 @@ class PSELauncher(TVBWidget):
 
         metrics_buttons_box = widgets.HBox(children=[self.metrics_sm, self.file_name, buttons_box],
                                            layout=widgets.Layout(margin="20px 0px 0px 0px"))
-        return widgets.VBox(children=[self.title, self.message_area, param_box1, param_box2, metrics_buttons_box],
+        return widgets.VBox(children=[self.title, self.message_area, param_box1, param_box2,
+                                      self.sweep_info, metrics_buttons_box],
                             layout=self.DEFAULT_BORDER)
 
     def _build_for_param(self, param_current):
