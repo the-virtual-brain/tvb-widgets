@@ -69,8 +69,9 @@ class PSELauncher(TVBWidget):
             for elem in type(self.simulator.integrator.noise).declarative_attrs:
                 attribute = getattr(type(self.simulator.integrator.noise), elem)
                 if isinstance(attribute, NArray) and attribute.domain is not None:
-                    self.params_dict[f"integrator.{elem}"] = [attribute.domain.lo, attribute.domain.hi,
-                                                              attribute.domain.step]
+                    self.params_dict[f"integrator.noise.{elem}"] = [
+                        attribute.domain.lo, attribute.domain.hi, attribute.domain.step
+                    ]
 
         if self.connectivity_list is not None:
             self.params_dict["connectivity"] = [0, 0, 0]
