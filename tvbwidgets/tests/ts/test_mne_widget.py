@@ -10,6 +10,7 @@ import numpy as np
 import pytest
 import logging
 from ipywidgets import Checkbox
+from matplotlib.colors import to_hex
 from tvbwidgets.tests.ts.ts_generator import generate_ts_with_mode_and_sv
 from tvbwidgets.ui.ts.data_wrappers.tvb_data_wrapper import WrapperTVB
 from tvbwidgets.ui.ts.mne_ts_widget import TimeSeriesWidgetMNE
@@ -138,3 +139,13 @@ def test_get_next_checked_channel():
     checked_list = [2, 3, 4, 5]
     ch_order = [0, 1, 2, 3, 4, 5]
     assert TimeSeriesWidgetMNE._get_next_checked_channel(ch_start, checked_list, ch_order) == 2
+
+
+@pytest.mark.parametrize("no_channels", [5, 15])
+def test_add_colors_colors_every_channel(tsw, no_channels):
+    tsw.add_data(np.random.default_rng(0).random((1000, no_channels)), 100.0, ch_idx=1)
+    tsw.add_colors(True)
+
+    palette = ['red', 'green', 'blue', 'black', 'orange', 'purple', 'pink', 'cyan', 'olive', 'brown']
+    lines = tsw.fig.axes[0].get_lines()[1:no_channels + 1]
+    assert [to_hex(line.get_color()) for line in lines] == [to_hex(palette[i % 10]) for i in range(no_channels)]
