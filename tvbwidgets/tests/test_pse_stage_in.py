@@ -92,3 +92,18 @@ def store_test(custom_obj):
     assert store_obj.sim.connectivity.tract_lengths.shape == custom_obj.sim.connectivity.tract_lengths.shape
 
     os.remove(storage_file_name)
+
+
+def test_pse_preserves_regional_model_parameters(custom_simulator, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    n_regions = custom_simulator.connectivity.weights.shape[0]
+    regional_values = np.linspace(0.8, 1.2, n_regions)
+    custom_simulator.model.a = regional_values.copy()
+    sweep = StoreObj(custom_simulator, "conduction_speed", "coupling.a",
+                     [1.0, 2.0], [0.1, 0.2], ["GlobalVariance"], 1, "result.h5")
+
+    path = TOMLStorage.write_pse_in_file(sweep)
+    restored = TOMLStorage.read_pse_from_file(path)
+
+    np.testing.assert_array_equal(restored.sim.model.a, regional_values)
+    np.testing.assert_array_equal(restored.sim.model.b, custom_simulator.model.b)

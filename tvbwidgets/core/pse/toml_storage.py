@@ -48,7 +48,7 @@ class TOMLStorage:
         model = simulator_data["model_class"]
         models = importlib.import_module("tvb.simulator.models")
         class_model = getattr(models, model)
-        simulator.model = class_model(**{k: np.r_[v[0]] for k, v in simulator_data['model_parameters'].items()})
+        simulator.model = class_model(**{k: np.atleast_1d(v) for k, v in simulator_data['model_parameters'].items()})
 
         coupling = simulator_data["coupling_class"]
         couplings = importlib.import_module("tvb.simulator.coupling")
