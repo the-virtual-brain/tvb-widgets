@@ -309,7 +309,7 @@ class TimeSeriesWidgetMNE(TimeSeriesWidgetBase):
         """
         if color_on:
             colors = ['red', 'green', 'blue', 'black', 'orange', 'purple', 'pink', 'cyan', 'olive', 'brown'] * \
-                     int(len(self.picked_channels)/10)
+                     (len(self.picked_channels) // 10 + 1)
         else:
             colors = ['black'] * int(len(self.picked_channels))
         fig_color = self.fig.axes[0]
