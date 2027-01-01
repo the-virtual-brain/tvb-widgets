@@ -244,12 +244,19 @@ class SpaceTimeVisualizerWidget(TVBWidget):
         self.plot_overview.clear_output()
         self.conduction_speed = self.options.children[0].value
         if change["owner"].description == "Conduction Speed:":
-            self.options.children[1].max = self.connectivity.tract_lengths.max() / self.conduction_speed
-            self.options.children[2].max = self.connectivity.tract_lengths.max() / self.conduction_speed
-            self.options.children[1].min = self.connectivity.tract_lengths.min() / self.conduction_speed
-            self.options.children[2].min = self.connectivity.tract_lengths.min() / self.conduction_speed
-            self.options.children[1].value = self.options.children[1].min
-            self.options.children[2].value = self.options.children[2].max
+            from_time, to_time = self.options.children[1:3]
+            new_min = self.connectivity.tract_lengths.min() / self.conduction_speed
+            new_max = self.connectivity.tract_lengths.max() / self.conduction_speed
+            for option in (from_time, to_time):
+                option.unobserve(self.on_change, names="value")
+            try:
+                self._set_bounds(from_time, new_min, new_max)
+                self._set_bounds(to_time, new_min, new_max)
+                from_time.value = new_min
+                to_time.value = new_max
+            finally:
+                for option in (from_time, to_time):
+                    option.observe(self.on_change, names="value")
         self._swap_reversed_interval()
         self._refresh_plots()
 

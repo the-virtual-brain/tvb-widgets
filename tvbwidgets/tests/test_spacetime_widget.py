@@ -186,3 +186,35 @@ def test_from_greater_than_to_is_swapped(wid):
     assert (wid.option_from_time.value, wid.option_to_time.value) == (20, 60)
     assert (wid.from_time, wid.to_time) == (20, 60)
     assert numpy.count_nonzero(wid._prepare_connectivity(0)) > 0
+
+
+def test_conduction_speed_change_with_non_overlapping_bounds(monkeypatch):
+    conn = Connectivity.from_file()
+    conn.tract_lengths = numpy.clip(conn.tract_lengths, 20.0, 100.0)
+    conn.configure()
+    widget = SpaceTimeVisualizerWidget(conn)
+
+    refresh_calls = []
+    original_refresh = widget._refresh_plots
+
+    def counting_refresh():
+        refresh_calls.append(1)
+        return original_refresh()
+
+    monkeypatch.setattr(widget, "_refresh_plots", counting_refresh)
+
+    # Increasing speed so new_max (10.0) < old_min (20.0) must not raise TraitError
+    widget.option_conduction_speed.value = 10.0
+    assert math.isclose(widget.option_from_time.min, 2.0)
+    assert math.isclose(widget.option_from_time.max, 10.0)
+    assert math.isclose(widget.option_from_time.value, 2.0)
+    assert math.isclose(widget.option_to_time.value, 10.0)
+    assert len(refresh_calls) == 1
+
+    # Decreasing speed back so new_min (20.0) > old_max (10.0) must also succeed cleanly
+    widget.option_conduction_speed.value = 1.0
+    assert math.isclose(widget.option_from_time.min, 20.0)
+    assert math.isclose(widget.option_from_time.max, 100.0)
+    assert math.isclose(widget.option_from_time.value, 20.0)
+    assert math.isclose(widget.option_to_time.value, 100.0)
+    assert len(refresh_calls) == 2
