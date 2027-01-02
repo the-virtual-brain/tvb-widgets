@@ -9,7 +9,7 @@ import os
 import pytest
 import numpy as np
 from tvb.datatypes import connectivity
-from tvb.simulator.coupling import Kuramoto
+from tvb.simulator.coupling import Kuramoto, Linear, PreSigmoidal
 from tvb.simulator.models.epileptor import Epileptor
 from tvb.simulator.simulator import Simulator
 from tvbwidgets.core.pse.storage import StoreObj
@@ -92,3 +92,30 @@ def store_test(custom_obj):
     assert store_obj.sim.connectivity.tract_lengths.shape == custom_obj.sim.connectivity.tract_lengths.shape
 
     os.remove(storage_file_name)
+
+
+@pytest.mark.parametrize("coupling_class, parameters", [
+    (Linear, {"a": np.array([0.25]), "b": np.array([0.1])}),
+    (Kuramoto, {"a": np.array([0.3])}),
+    (PreSigmoidal, {"dynamic": False, "globalT": True, "theta": np.array([0.4])}),
+])
+def test_pse_preserves_coupling_parameters(custom_simulator, tmp_path, monkeypatch, coupling_class, parameters):
+    monkeypatch.chdir(tmp_path)
+    custom_simulator.coupling = coupling_class(**parameters)
+    sweep = StoreObj(custom_simulator, "conduction_speed", "model.Kf",
+                     [2.0, 3.0], [0.1, 0.2], ["GlobalVariance"], 1, "result.h5")
+
+    path = TOMLStorage.write_pse_in_file(sweep)
+    restored = TOMLStorage.read_pse_from_file(path).sim.coupling
+
+    assert isinstance(restored, coupling_class)
+    for name, expected in parameters.items():
+        np.testing.assert_array_equal(getattr(restored, name), expected)
+
+
+def test_legacy_pse_uses_default_coupling_parameters(custom_simulator):
+    data = TOMLStorage._stage_in_simulator({}, custom_simulator)["simulator"]
+    data.pop("coupling_parameters", None)
+    restored = TOMLStorage._stage_out_simulator(data)
+    assert isinstance(restored.coupling, Kuramoto)
+    np.testing.assert_array_equal(restored.coupling.a, Kuramoto().a)
