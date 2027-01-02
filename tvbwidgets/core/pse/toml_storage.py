@@ -53,7 +53,11 @@ class TOMLStorage:
         coupling = simulator_data["coupling_class"]
         couplings = importlib.import_module("tvb.simulator.coupling")
         class_coupling = getattr(couplings, coupling)
-        simulator.coupling = class_coupling()
+        coupling_parameters = simulator_data.get("coupling_parameters", {})
+        simulator.coupling = class_coupling(**{
+            name: np.asarray(value) if isinstance(getattr(class_coupling, name), NArray) else value
+            for name, value in coupling_parameters.items()
+        })
 
         simulator.simulation_length = simulator_data["length"]
         simulator.conduction_speed = simulator_data["conduction_speed"]
@@ -133,6 +137,14 @@ class TOMLStorage:
         simulator.configure()
         data["simulator"]["model_class"] = simulator.model.__class__.__name__
         data["simulator"]["coupling_class"] = simulator.coupling.__class__.__name__
+        coupling_parameters = {}
+        for name in type(simulator.coupling).declarative_attrs:
+            attribute = getattr(type(simulator.coupling), name)
+            if isinstance(attribute, NArray):
+                coupling_parameters[name] = getattr(simulator.coupling, name).tolist()
+            elif attribute.field_type is bool:
+                coupling_parameters[name] = getattr(simulator.coupling, name)
+        data["simulator"]["coupling_parameters"] = coupling_parameters
         data["simulator"]["conduction_speed"] = simulator.conduction_speed
         data["simulator"]["length"] = simulator.simulation_length
         # TODO this is far from ideal for a Connectivity
